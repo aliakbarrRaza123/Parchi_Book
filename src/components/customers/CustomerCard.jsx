@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import AppButton from '../AppButton';
 import { styles } from '../../constants/styles';
 
 export default function CustomerCard({ customer }) {
@@ -35,7 +36,7 @@ export default function CustomerCard({ customer }) {
           </Text>
         </View>
 
-
+        <AppButton title="Open ledger" variant="outline" href={{ pathname: '/customers/[id]', params: { id: customer.id } }} />
       </View>
     </View>
   );
