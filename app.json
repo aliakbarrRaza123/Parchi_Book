@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Parchi Book",
+    "slug": "parchi-book",
+    "scheme": "parchibook",
+    "icon": "./assets/icon.png",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
