@@ -27,6 +27,7 @@ export default function Ledger() {
             <Text style={styles.name}>{item.type} · {rupees(item.amount)}</Text>
             <Text style={styles.subtitle}>{item.date} · #{item.id}</Text>
             <Text>{item.note}</Text>
+            <AppButton title="View entry" variant="outline" href={{ pathname: '/customers/entry-detail', params: { id: item.id } }} />
           </View>
         ))}
         {!ledger.length && <Text style={styles.subtitle}>No entries for this customer yet.</Text>}
