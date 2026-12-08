@@ -41,12 +41,14 @@ export default function AppButton({
   const selected = variants[variant] || variants.primary;
   const unavailable = disabled || loading;
 
-  function handlePress() {
-    if (unavailable) return;
+  const handlePress = ()=> {
+    if (unavailable) 
+      return;
 
     if (href) {
       router.push(href);
-    } else if (onPress) {
+    } 
+    else if (onPress) {
       onPress();
     }
   }

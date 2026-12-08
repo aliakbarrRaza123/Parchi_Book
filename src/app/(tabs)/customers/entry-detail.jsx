@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Modal, SafeAreaView, Text, View } from 'react-native';
+import { Image, Modal, SafeAreaView, Text, View } from 'react-native';
 import { Page } from '../../../components/Page';
 import AppButton from '../../../components/AppButton';
 import Parchi from '../../../components/Parchi';
@@ -39,8 +39,18 @@ export default function EntryDetail() {
       {receipt && <View style={styles.card}><Text style={styles.label}>WhatsApp receipt preview</Text>
         <Text>{customer.name} · {entry.date}{'\n'}{entry.type}: {rupees(entry.amount)}{'\n'}Balance: {rupees(balance)}{'\n'}Due: {entry.due}{'\n'}Reference: {entry.hash}</Text></View>}
       <Modal visible={fullPhoto} onRequestClose={() => setFullPhoto(false)}>
-        <SafeAreaView style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
-          <Parchi source={entry.photo} /><AppButton title="Close photo" onPress={() => setFullPhoto(false)} />
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={{ flex: 1, padding: 16, gap: 16 }}>
+            <View style={{ flex: 1 }}>
+              <Image
+                source={entry.photo}
+                resizeMode="contain"
+                accessibilityLabel="Full parchi"
+                style={{ width: '100%', height: '100%' }}
+              />
+            </View>
+            <AppButton title="Close photo" onPress={() => setFullPhoto(false)} />
+          </View>
         </SafeAreaView>
       </Modal>
     </Page>

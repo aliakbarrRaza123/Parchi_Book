@@ -18,7 +18,8 @@ export default function SignIn() {
         <Field label="Password" secureTextEntry />
         <AppButton title={register ? 'Create demo account' : 'Sign in to demo'} onPress={() => router.replace('/customers')} />
       </View>
-      <AppButton title={register ? 'Back to sign in' : 'Create an account'} variant="outline" onPress={() => setRegister(!register)} />
+      <AppButton title={register ? 'Back to sign in' : 'Create an account'} variant="outline" 
+        onPress={() => setRegister(!register)} />
     </Page>
   );
 }
