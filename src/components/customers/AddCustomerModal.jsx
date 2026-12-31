@@ -1,58 +1,101 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import AppButton from '../AppButton';
-import { colors, styles } from '../../constants/styles';
-
+import { Input as TextInput } from "../ui";
+import { failure } from "../../lib/errors";
+import { validateCustomer } from "../../lib/validation";
+import * as Crypto from "expo-crypto";
+import { useRef, useState } from "react";
+import { Text } from "react-native";
+import { Sheet } from "../Controls";
+import AppButton from "../AppButton";
+import { useTheme } from "../../constants/styles";
 
 export default function AddCustomerModal({ onClose, onAdd }) {
-  const [name, setName] = useState('');
-  const [shopNo, setShopNo] = useState('');
-  const [phone, setPhone] = useState('');
-  const [error, setError] = useState('');
+  const { colors, styles } = useTheme();
 
-  function saveCustomer() {
-    if (!name.trim() || !shopNo.trim() || !phone.trim()) {
-      setError('Please fill in all three fields.');
+  const [name, setName] = useState("");
+  const [shopNo, setShopNo] = useState("");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const request = useRef(null);
+  const [hasRequest, setHasRequest] = useState(false);
+  const lock = useRef(false);
+  async function saveCustomer() {
+    if (lock.current) return;
+    const problem = validateCustomer(name, shopNo, phone);
+    if (problem) {
+      setError(problem);
       return;
     }
-    if (!/^03[0-9]{9}$/.test(phone.trim())) {
-      setError('Enter an 11-digit mobile number starting with 03.');
-      return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if (!request.current) {
+        request.current = { id: Crypto.randomUUID(), name, shopNo, phone };
+        setHasRequest(true);
+      }
+      const p = request.current;
+      await onAdd(p.name, p.shopNo, p.phone, p.id);
+      onClose();
+    } catch (e) {
+      setError(
+        failure(e) +
+          " Retry keeps the same request. Before starting another request, check the customer list.",
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
-    onAdd(name, shopNo, phone);
-    onClose();
   }
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={local.overlay} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <View style={local.form}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-            <Text style={styles.title}>Add Customer</Text>
-            <Text style={styles.subtitle}>New customers start with Rs 0 balance.</Text>
-            <Text style={styles.label}>Customer name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Ali Traders" 
-              placeholderTextColor={colors.muted} maxLength={60}/>
-            <Text style={styles.label}>Shop number</Text>
-            <TextInput style={styles.input} value={shopNo} onChangeText={setShopNo} placeholder="e.g. A-10" 
-              placeholderTextColor={colors.muted} maxLength={30} />
-            <Text style={styles.label}>Phone number</Text>
-            <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholder="03xxxxxxxxx" 
-              placeholderTextColor={colors.muted} keyboardType="phone-pad" maxLength={11}/>
-            {error ? <Text style={local.error}>{error}</Text> : null}
-            <View style={styles.rowWrap}>
-              <AppButton title="Preview customer" onPress={saveCustomer} />
-              <AppButton title="Cancel" variant="outline" onPress={onClose} />
-            </View>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <Sheet visible title="Add Customer" busy={busy} onClose={onClose} closeLabel="Cancel">
+      <TextInput
+        label="Name"
+        icon="person-outline"
+        editable={!busy && !hasRequest}
+        accessibilityLabel="Customer name"
+        value={name}
+        onChangeText={setName}
+        placeholder="e.g. Tariq Cloth House"
+        placeholderTextColor={colors.muted}
+        maxLength={60}
+      />
+      <TextInput
+        label="Shop number"
+        icon="storefront-outline"
+        editable={!busy && !hasRequest}
+        accessibilityLabel="Shop number"
+        value={shopNo}
+        onChangeText={setShopNo}
+        placeholder="e.g. Shop #32"
+        placeholderTextColor={colors.muted}
+        maxLength={20}
+      />
+      <TextInput
+        label="Phone number"
+        icon="call-outline"
+        editable={!busy && !hasRequest}
+        accessibilityLabel="Phone number"
+        value={phone}
+        onChangeText={setPhone}
+        placeholder="03XX-XXXXXXX"
+        placeholderTextColor={colors.muted}
+        keyboardType="phone-pad"
+        maxLength={24}
+      />
+      {!!error && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
+      )}
+      <AppButton
+        fullWidth
+        title={hasRequest ? "Retry Save" : "Save Customer"}
+        loading={busy}
+        onPress={saveCustomer}
+      />
+    </Sheet>
   );
 }
-
-const local = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(0, 0, 0, 0.3)' },
-  form: { backgroundColor: colors.background, borderRadius: 12, maxHeight: '90%', width: '100%', maxWidth: 480, alignSelf: 'center' },
-  error: { color: '#A52B2B', fontSize: 14 },
-});
