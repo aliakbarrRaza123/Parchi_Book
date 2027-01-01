@@ -47,6 +47,17 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "1fcb0791-9401-4fa0-816f-0243e4a125c4"
+      }
+    },
+    "owner": "soulweeper"
   }
 }
