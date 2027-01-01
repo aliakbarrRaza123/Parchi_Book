@@ -1,0 +1,32 @@
+PASS pre-migration chain (V1+V3) verifies with the app's checkChain
+PASS pre-migration: old schema rejects event rows (sanity)
+PASS migration applies cleanly
+PASS migration is re-runnable
+PASS existing rows and hashes unchanged by migration
+PASS chain still verifies after migration
+PASS edit 5,000 -> 4,000 appends a -1,000 event (payment type)
+PASS edit 4,000 -> 4,500 appends +500 (goods type); effective = 4,500
+PASS description-only edit: amount 0, no balance change, chain valid
+PASS unchanged edit rejected (PB001), nothing appended
+PASS replay of the same request id appends once
+PASS cancel reverses the full remaining effect; entry total 0
+PASS second cancel -> PB002; edit after cancel -> PB003; no rows appended
+PASS replay of a cancel returns the same row
+PASS edit + cancel a PAYMENT entry (reversal is goods-type)
+PASS edit + cancel a legacy V1 entry
+PASS edit the paid-at-sale payment row and cancel the sale
+PASS cancel an entry with an old-style correction row + edits
+PASS invalid input -> PB005 (blank reason, bad amounts, oversize)
+PASS editing/cancelling an event row -> PB006
+PASS another user cannot see/edit/cancel (PB004); signed-out refused
+PASS guard trigger: old-style correction to a cancelled entry or an event row rejected
+PASS append_entry (old V1 writer) is no longer executable by authenticated
+PASS all original pre-migration rows and hashes are still bit-identical
+PASS server-written V4 rows round-trip through the app's JS verifier (hash parity)
+PASS tampering with a server-written event row is detected
+PASS RLS and direct ledger writes blocked as API role
+PASS reapply on an already populated PB4 database preserves every stored row
+PASS private storage owner guard blocks cross-account access and overwrite
+PASS fresh schema works independently and allows description-only edit
+
+30 passed, 0 failed

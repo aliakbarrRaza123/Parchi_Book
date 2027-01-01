@@ -440,6 +440,12 @@ export function settleLedger(entries, asOf = today()) {
     outstanding: obligations.reduce((sum, group) => sum + group.remaining, 0),
   };
 }
+export function linkedSaleBalanceLabel(sale, payment) {
+  const remaining = sale.net + payment.net;
+  return remaining < 0
+    ? `Credit from sale: ${money(-remaining)}`
+    : `Remaining on sale: ${money(remaining)}`;
+}
 export function receiptText(customer, entry, entries, includeHash = false) {
   const tx = transactionIndex(entries);
   const group = tx.groupFor(entry);
@@ -474,7 +480,7 @@ export function receiptText(customer, entry, entries, includeHash = false) {
     lines.push(
       `Goods #${saleGroup.original.sequence_no}: ${money(saleGroup.effectiveAmount)}${statusSuffix(saleGroup)}`,
       `Paid now #${paymentGroup.original.sequence_no}: ${money(paymentGroup.effectiveAmount)}${statusSuffix(paymentGroup)}`,
-      `Remaining on sale: ${money(saleGroup.effectiveAmount - paymentGroup.effectiveAmount)}`,
+      linkedSaleBalanceLabel(saleGroup, paymentGroup),
     );
   } else if (isOriginal) {
     const label = original.type === "goods" ? "Udhaar diya" : "Payment mili";
@@ -528,10 +534,11 @@ export function receiptText(customer, entry, entries, includeHash = false) {
     lines.push(`Description: ${group.effectiveNote}`);
   if (!isOriginal) lines.push(`Reason: ${entry.note || "—"}`);
   lines.push(`Date: ${original.entry_date}`);
-  if (saleGroup?.original.due_date) lines.push(`Due: ${saleGroup.original.due_date}`);
+  const receiptDue = (saleGroup?.original ?? original).due_date;
+  if (receiptDue) lines.push(`Due: ${receiptDue}`);
   if (!isOriginal) lines.push(`Recorded: ${timestampLabel(entry.created_at)} (PKT)`);
 
-  if (isOriginal && !group.edited) {
+  if (isOriginal && !group.edited && (!linked || (!saleGroup.edited && !paymentGroup.edited))) {
     const end = linked ? paymentGroup.original.sequence_no : original.sequence_no;
     const balance = balanceOf(entries.filter((row) => row.sequence_no <= end));
     lines.push(

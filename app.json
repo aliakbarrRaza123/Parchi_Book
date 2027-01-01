@@ -2,12 +2,50 @@
   "expo": {
     "name": "Parchi Book",
     "slug": "parchi-book",
-    "scheme": "parchibook",
-    "icon": "./assets/icon.png",
+    "version": "1.3.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "parchibook",
     "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/icon.png"
+    },
+    "android": {
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#0F5132",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.parchibook.ledger",
+      "versionCode": 2
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
     "plugins": [
-      "expo-router"
-    ]
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F5132",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a parchi photo for your ledger.",
+          "cameraPermission": "Take a parchi photo for your ledger.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

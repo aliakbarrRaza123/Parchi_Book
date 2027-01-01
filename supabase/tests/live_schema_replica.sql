@@ -4,6 +4,11 @@ create schema auth; create schema storage;
 create table auth.users(id uuid primary key);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 create table storage.objects(bucket_id text, name text);
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name,'/') $$;
+grant usage on schema auth,storage to anon,authenticated;
+grant select,insert,update,delete on storage.objects to authenticated;
 
 create table public.customers(
  id uuid primary key default gen_random_uuid(), user_id uuid not null default auth.uid() references auth.users(id),

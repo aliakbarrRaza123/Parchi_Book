@@ -1,6 +1,6 @@
 -- Parchi Book: READ-ONLY inspection of the live Supabase schema.
 -- Makes NO changes. Safe to run in the Supabase SQL editor on production.
--- Send me the output of sections 1-5 so the RPCs, RLS and grants can be reviewed
+-- Review the output so the RPCs, RLS and grants can be compared
 -- against the client (src/lib/api.js, formatV3.js, formatV4.js, ledger.js checkChain).
 
 -- 1. Table columns the client relies on
@@ -61,3 +61,18 @@ select proname,
   case when d ~* 'search_path' then 'PASS' else 'REVIEW' end as fixed_search_path,
   case when d ~* 'security definer' then 'info: definer' else 'info: invoker' end as mode
 from f;
+
+-- 7. Exact RPC availability and effective privileges (no failure when RPC is absent).
+with required(signature) as (values
+ ('public.append_verified_entry(uuid,uuid,text,bigint,date,date,text,text,text,uuid,bigint)'),
+ ('public.edit_verified_entry(uuid,uuid,bigint,text,text)'),
+ ('public.cancel_verified_entry(uuid,uuid,text)'))
+select signature, to_regprocedure(signature) is not null as present,
+ coalesce(has_function_privilege('authenticated',to_regprocedure(signature),'execute'),false) as signed_in,
+ coalesce(has_function_privilege('anon',to_regprocedure(signature),'execute'),false) as anon
+from required;
+select has_table_privilege('authenticated','public.entries','INSERT') as direct_insert,
+ has_table_privilege('authenticated','public.entries','UPDATE') as direct_update,
+ has_table_privilege('authenticated','public.entries','DELETE') as direct_delete;
+select id,public,file_size_limit,allowed_mime_types from storage.buckets where id='parchis';
+select policyname,permissive,roles,cmd,qual,with_check from pg_policies where schemaname='storage' and tablename='objects';

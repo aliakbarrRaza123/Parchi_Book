@@ -7,6 +7,7 @@ import {
   money,
   whatsappUrl,
   receiptText,
+  linkedSaleBalanceLabel,
   settleLedger,
   transactionIndex,
 } from "../../lib/ledger";
@@ -203,8 +204,7 @@ export default function Detail() {
                       : ""}
                 </Text>
                 <Text style={styles.name}>
-                  Remaining on sale:{" "}
-                  {money(saleGroup.effectiveAmount - paymentGroup.effectiveAmount)}
+                  {linkedSaleBalanceLabel(saleGroup, paymentGroup)}
                 </Text>
                 {linkedOther && (
                   <AppButton

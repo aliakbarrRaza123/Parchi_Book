@@ -1,7 +1,7 @@
 // Runs the migration on an embedded Postgres (PGlite) that replicates the live schema, then checks
 // every server-written row with the app's own checkChain. Needs: npm i -D @electric-sql/pglite esbuild
 // Run: node supabase/tests/migration.test.mjs
-// NOT covered: Supabase roles/RLS/PostgREST (error codes over HTTP) and true concurrent sessions.
+// Uses mock auth/storage and tests real PostgreSQL RLS/grants locally. NOT covered: hosted Supabase/PostgREST, actual photo bytes, or true concurrent sessions.
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
@@ -65,7 +65,9 @@ await t("pre-migration: old schema rejects event rows (sanity)", async () => {
 });
 
 // ---- apply migration twice (idempotent)
-const mig = readFileSync(join(here, "../migrations/20261220_edit_cancel_events.sql"), "utf8");
+const mig = readFileSync(join(here, "../upgrade-existing.sql"), "utf8");
+// Simulate the alternative historical composite constraint that blocked zero events.
+await db.exec("alter table public.entries add constraint parchi_entry_fields check (amount between 1 and 1000000000)");
 await t("migration applies cleanly", async () => { await db.exec(mig); });
 await t("migration is re-runnable", async () => { await db.exec(mig); });
 await t("existing rows and hashes unchanged by migration", async () => {
@@ -222,6 +224,56 @@ await t("tampering with a server-written event row is detected", async () => {
     const copy = all.map((r) => ({ ...r })); mut(copy[i]);
     assert.ok(await checkChain(copy, digest));
   }
+});
+await t("RLS and direct ledger writes blocked as API role", async () => {
+  await as(U2); await db.exec("set role authenticated");
+  try {
+    assert.equal((await db.query("select count(*)::int n from public.entries")).rows[0].n,0);
+    assert.equal(await code(db.query("update public.entries set amount=1")), "42501");
+    assert.equal(await code(db.query("delete from public.entries")), "42501");
+  } finally { await db.exec("reset role"); await as(U1); }
+});
+await t("reapply on an already populated PB4 database preserves every stored row", async () => {
+  const before = await rows();
+  await db.exec(mig);
+  assert.deepEqual(await rows(),before);
+  assert.equal(await verify(),null);
+});
+await t("private storage owner guard blocks cross-account access and overwrite", async () => {
+  // An unrelated broad permissive policy must not open parchis.
+  await db.exec("create policy test_broad_storage on storage.objects for all to authenticated using(true) with check(true)");
+  const path = U1 + "/test.jpg";
+  await db.query("insert into storage.objects(bucket_id,name) values ('parchis',$1)",[path]);
+  await as(U2); await db.exec("set role authenticated");
+  try {
+    assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='parchis'")).rows[0].n,0);
+    assert.equal(await code(db.query("insert into storage.objects(bucket_id,name) values ('parchis',$1)",[U1+"/foreign.jpg"])), "42501");
+  } finally { await db.exec("reset role"); await as(U1); }
+  await db.exec("set role authenticated");
+  try {
+    assert.equal((await db.query("select count(*)::int n from storage.objects where bucket_id='parchis'")).rows[0].n,1);
+    assert.equal((await db.query("update storage.objects set name='changed' where bucket_id='parchis' returning name")).rows.length,0);
+    assert.equal((await db.query("delete from storage.objects where bucket_id='parchis' returning name")).rows.length,0);
+  } finally { await db.exec("reset role"); }
+});
+await t("fresh schema works independently and allows description-only edit", async () => {
+  const fresh = new PGlite();
+  const prefix = readFileSync(join(here,"live_schema_replica.sql"),"utf8").split("create table public.customers(")[0];
+  try {
+    await fresh.exec(prefix);
+    await fresh.exec(readFileSync(join(here,"../schema.sql"),"utf8"));
+    await fresh.query("insert into auth.users values ($1)",[U1]);
+    await fresh.query("select set_config('request.jwt.claim.sub',$1,false)",[U1]);
+    await fresh.query("insert into public.customers(id,name,shop_no,phone) values ($1,'Test','3','03001234567')",[C2]);
+    const id=randomUUID();
+    await fresh.query("select * from public.append_verified_entry($1,$2,'goods',1500,'2026-01-05',null,'first',null,null,null,500)",[id,C2]);
+    const editRow=await fresh.query("select * from public.edit_verified_entry($1,$2,1500,'updated','note correction')",[randomUUID(),id]);
+    assert.equal(Number(editRow.rows[0].amount),0);
+    const result=await fresh.query(`select to_jsonb(e) j,to_char(e.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') ts from public.entries e order by sequence_no`);
+    const records=result.rows.map(({j,ts})=>({...j,created_at:ts,sequence_no:Number(j.sequence_no),amount:Number(j.amount)}));
+    assert.equal(await checkChain(records,digest),null);
+    assert.equal(balanceOf(records),1000);
+  } finally { await fresh.close(); }
 });
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
