@@ -42,7 +42,8 @@
           "cameraPermission": "Take a parchi photo for your ledger.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": false
