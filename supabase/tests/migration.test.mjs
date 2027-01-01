@@ -3,11 +3,10 @@
 // Run: node supabase/tests/migration.test.mjs
 // Uses mock auth/storage and tests real PostgreSQL RLS/grants locally. NOT covered: hosted Supabase/PostgREST, actual photo bytes, or true concurrent sessions.
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -43,7 +42,7 @@ async function rows(customer = C) {
   const r = await db.query(`select to_jsonb(e) j,
     to_char(e.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') ts
     from public.entries e where customer_id=$1 order by sequence_no`, [customer]);
-  return r.rows.map(({ j, ts }) => ({ event_kind: null, revised_amount: null, revised_note: null, ...j,
+  return r.rows.map(({ j, ts }) => ({ event_kind: null, revised_note: null, ...j,
     created_at: ts, sequence_no: Number(j.sequence_no), amount: Number(j.amount),
     revised_amount: j.revised_amount == null ? null : Number(j.revised_amount) }));
 }
